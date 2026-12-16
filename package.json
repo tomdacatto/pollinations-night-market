@@ -1,0 +1,6 @@
+{
+  "name": "pollinations-night-market",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}

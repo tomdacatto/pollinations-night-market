@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Night Market: haggle out loud</title>
+    <meta name="description" content="A voice game: talk three stall keepers down before your coins run out. Built on Pollinations realtime voice.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='17' r='11' fill='%23ffb347'/><rect x='11' y='3' width='10' height='4' rx='1' fill='%237a3b2e'/></svg>">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <h1>Night Market</h1>
+    <polli-connect models="openai/gpt-realtime-2.1-mini" budget="2" expiry="7" permissions="usage"></polli-connect>
+</header>
+
+<main>
+    <section id="start" class="card">
+        <p class="lead">The lantern festival starts at midnight. You need a <b>paper lantern</b>, a <b>honey cake</b> and a <b>red kite</b>, and you have <b>40 coins</b>. The asking prices add up to 60.</p>
+        <p>Talk each stall keeper down <b>out loud</b>. Each one has a soft spot: bring it up and the price drops. Lowball them and they get cross.</p>
+        <p class="rumour" id="first-rumour"></p>
+        <button id="begin" type="button" disabled>Connect above to play</button>
+        <p class="fine">Allow the microphone when asked. Headphones help. Voice is <code>openai/gpt-realtime-2.1-mini</code>, paid from your own Pollinations balance; quest credit works. A night is usually three short conversations.</p>
+        <p class="fine" id="best"></p>
+    </section>
+
+    <section id="stall" hidden>
+        <div class="scene">
+            <div class="awning" aria-hidden="true"></div>
+            <div class="keeper" id="keeper" data-mood="neutral"></div>
+            <div class="tag" aria-live="polite"><span id="price">0</span><small>coins</small></div>
+            <div class="counter">
+                <h2 id="keeper-name"></h2>
+                <p id="keeper-item"></p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="stats">
+                <span>Purse <b id="purse">40</b></span>
+                <span>Patience <b id="patience"></b></span>
+                <span>Stall <b id="stall-count"></b></span>
+            </div>
+            <p id="status" role="status"></p>
+            <ol id="log" aria-live="polite"></ol>
+            <form id="say">
+                <input id="line" type="text" autocomplete="off" aria-label="Type instead of speaking" placeholder="No microphone? Type here">
+                <button type="submit">Say</button>
+            </form>
+            <div class="actions">
+                <button id="talk" type="button" hidden>Talk again</button>
+                <button id="leave" type="button" class="quiet">Walk away</button>
+                <button id="next" type="button" hidden>Next stall</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="end" class="card" hidden>
+        <p class="stars" id="stars" aria-hidden="true"></p>
+        <h2 id="verdict"></h2>
+        <ul id="basket"></ul>
+        <button id="again" type="button">Another night</button>
+    </section>
+</main>
+
+<!-- The keeper's voice plays through an <audio> element, which the browser uses for echo cancellation. -->
+<audio id="speaker" autoplay></audio>
+
+<footer>
+    <a href="https://pollinations.ai"><img src="https://img.shields.io/badge/Built%20with-pollinations.ai-ffb347?style=flat-square" alt="Built with pollinations.ai"></a>
+    <a href="https://github.com/tomdacatto/pollinations-night-market">Source</a>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@pollinations/sdk@5.1.0-alpha.59/dist/index.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.66/dist/connect.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
