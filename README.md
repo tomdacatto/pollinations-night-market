@@ -35,7 +35,7 @@ The sign-in is this line in [`index.html`](index.html):
 
 Every price comes from [`engine.js`](engine.js). The keeper has four tools (`offer`, `accept_price`, `touch_soft_spot`, `buyer_leaves`), the code decides what each one does, and the keeper only says the result. Talking a keeper into "free" changes nothing.
 
-A session is closed after each stall, when you leave the page, and after 75 quiet seconds.
+A session is closed after each stall, when the page is hidden or closed, when the connection drops, and after 75 quiet seconds. Press **Talk again** to reconnect: the price, patience and soft spot you reached are kept.
 
 ## Run it yourself
 
