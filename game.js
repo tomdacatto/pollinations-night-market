@@ -19,6 +19,7 @@ const stall = () => game.stalls[game.stall];
 
 function show(id) {
     for (const section of ["start", "stall", "end"]) $(section).hidden = section !== id;
+    $({ start: "begin", stall: "keeper-name", end: "verdict" }[id]).focus();
 }
 
 function say(text) {
@@ -40,6 +41,7 @@ function render() {
     $("purse").textContent = game.purse;
     const patience = Math.max(0, Math.min(5, current.patience));
     $("patience").textContent = patience ? "●".repeat(patience) : "none";
+    $("patience").setAttribute("aria-label", `${patience} of 5`);
     $("stall-count").textContent = `${game.stall + 1} of ${KEEPERS.length}`;
 }
 
@@ -70,9 +72,9 @@ function showRumour() {
 }
 
 function openStall() {
-    show("stall");
     $("keeper").innerHTML = ART[keeper().id];
     $("keeper-name").textContent = `${keeper().name}, ${keeper().trade}`;
+    show("stall");
     $("keeper-item").textContent = `${keeper().item} · asking ${keeper().ask}`;
     $("log").replaceChildren();
     $("next").hidden = true;
@@ -99,12 +101,13 @@ function closeStall() {
 
 function finish() {
     const { bought, coinsLeft, stars } = result(game);
-    show("end");
     $("stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+    $("stars").setAttribute("aria-label", `${stars} of 3 stars`);
     $("verdict").textContent =
         bought === KEEPERS.length
             ? `You made the festival with ${coinsLeft} coins to spare.`
             : `You arrive with ${bought} of ${KEEPERS.length} things and ${coinsLeft} coins.`;
+    show("end");
     $("basket").replaceChildren(
         ...KEEPERS.map((shop, index) => {
             const item = document.createElement("li");

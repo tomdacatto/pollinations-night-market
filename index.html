@@ -30,7 +30,7 @@
             <div class="keeper" id="keeper" data-mood="neutral"></div>
             <div class="tag" aria-live="polite"><span id="price">0</span><small>coins</small></div>
             <div class="counter">
-                <h2 id="keeper-name"></h2>
+                <h2 id="keeper-name" tabindex="-1"></h2>
                 <p id="keeper-item"></p>
             </div>
         </div>
@@ -38,11 +38,11 @@
         <div class="card">
             <div class="stats">
                 <span>Purse <b id="purse">40</b></span>
-                <span>Patience <b id="patience"></b></span>
+                <span>Patience <b id="patience" role="img"></b></span>
                 <span>Stall <b id="stall-count"></b></span>
             </div>
             <p id="status" role="status"></p>
-            <ol id="log" aria-live="polite"></ol>
+            <ol id="log" aria-live="polite" tabindex="0" aria-label="Conversation"></ol>
             <form id="say">
                 <input id="line" type="text" autocomplete="off" aria-label="Type instead of speaking" placeholder="No microphone? Type here">
                 <button type="submit">Say</button>
@@ -56,8 +56,8 @@
     </section>
 
     <section id="end" class="card" hidden>
-        <p class="stars" id="stars" aria-hidden="true"></p>
-        <h2 id="verdict"></h2>
+        <p class="stars" id="stars" role="img"></p>
+        <h2 id="verdict" tabindex="-1"></h2>
         <ul id="basket"></ul>
         <button id="again" type="button">Another night</button>
     </section>

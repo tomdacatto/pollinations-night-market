@@ -5,6 +5,7 @@
     --ink: #f6efe0;
     --soft: #c4bbd8;
     --lantern: #ffb347;
+    --edge: #7d70a8;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -27,8 +28,9 @@ h2 { font: 700 1.15rem/1.2 Georgia, serif; margin: 0; }
 button, input { font: inherit; border-radius: 2rem; border: 2px solid transparent; padding: 0.55rem 1.1rem; }
 button { background: var(--lantern); color: #24150a; font-weight: 700; cursor: pointer; }
 button:disabled { opacity: 0.55; cursor: default; }
-button.quiet { background: transparent; color: var(--soft); border-color: #514675; }
+button.quiet { background: transparent; color: var(--soft); border-color: var(--edge); }
 button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
 a { color: var(--lantern); }
 footer { display: flex; justify-content: center; align-items: center; gap: 1rem; padding: 1.25rem 0 0.5rem; }
 
@@ -57,7 +59,8 @@ footer { display: flex; justify-content: center; align-items: center; gap: 1rem;
 #log li { padding: 0.2rem 0; }
 #log li[data-who="you"] { color: var(--soft); text-align: right; }
 #say { display: flex; gap: 0.5rem; }
-#say input { flex: 1; min-width: 0; background: #120f20; color: var(--ink); border-color: #514675; }
+#say input { flex: 1; min-width: 0; background: #120f20; color: var(--ink); border-color: var(--edge); }
+#say input::placeholder { color: var(--soft); opacity: 1; }
 .actions { display: flex; gap: 0.5rem; justify-content: center; margin-top: 0.75rem; }
 .stars { font-size: 3rem; color: var(--lantern); margin: 0; text-align: center; }
 #end { text-align: center; }

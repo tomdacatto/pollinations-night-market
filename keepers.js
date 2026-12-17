@@ -1,7 +1,7 @@
 // The three keepers, drawn here as plain SVG. CSS changes the face with the mood.
 
 const face = (body, eyes, extra = "") => `
-<svg viewBox="0 0 200 190" role="img">
+<svg viewBox="0 0 200 190" aria-hidden="true">
     ${body}
     <g class="eyes">${eyes}</g>
     <g class="brows" stroke="#2b1b17" stroke-width="5" stroke-linecap="round">
