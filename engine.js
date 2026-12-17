@@ -84,10 +84,15 @@ function sell(game, stall, price) {
     return { decision: "sold", price };
 }
 
+function activeStall(game) {
+    const stall = game.stalls[game.stall];
+    return stall?.status === "open" ? stall : undefined;
+}
+
 /** The buyer offers `coins`. */
 export function offer(game, coins) {
-    const stall = game.stalls[game.stall];
-    if (stall.status !== "open") return { decision: "stall_closed" };
+    const stall = activeStall(game);
+    if (!stall) return { decision: "stall_closed" };
     const amount = Math.floor(Number(coins));
     if (!Number.isFinite(amount) || amount <= 0) {
         return { decision: "not_an_offer", price: stall.ask };
@@ -121,15 +126,15 @@ export function offer(game, coins) {
 
 /** The buyer agrees to the price on the table. */
 export function accept(game) {
-    const stall = game.stalls[game.stall];
-    if (stall.status !== "open") return { decision: "stall_closed" };
+    const stall = activeStall(game);
+    if (!stall) return { decision: "stall_closed" };
     return sell(game, stall, stall.ask);
 }
 
 /** The buyer brought up what this keeper cares about. Counts once. */
 export function softSpot(game) {
-    const stall = game.stalls[game.stall];
-    if (stall.status !== "open") return { decision: "stall_closed" };
+    const stall = activeStall(game);
+    if (!stall) return { decision: "stall_closed" };
     if (stall.softFound) return { decision: "already_touched", price: stall.ask };
     stall.softFound = true;
     stall.floor = Math.max(1, stall.floor - SOFT_FLOOR_CUT);
@@ -140,8 +145,8 @@ export function softSpot(game) {
 
 /** The buyer turns to leave. The first time, the keeper may call them back. */
 export function walkAway(game) {
-    const stall = game.stalls[game.stall];
-    if (stall.status !== "open") return { decision: "stall_closed" };
+    const stall = activeStall(game);
+    if (!stall) return { decision: "stall_closed" };
     if (!stall.walkedOnce && stall.ask > stall.floor) {
         stall.walkedOnce = true;
         stall.ask = Math.max(stall.floor, stall.ask - 2);
@@ -152,17 +157,19 @@ export function walkAway(game) {
 }
 
 /** Run one tool call from the voice model. */
-export function act(game, name, args = {}) {
-    if (name === "offer") return offer(game, args.coins);
+export function act(game, name, args) {
+    if (name === "offer") return offer(game, args?.coins);
     if (name === "accept_price") return accept(game);
     if (name === "touch_soft_spot") return softSpot(game);
     if (name === "buyer_leaves") return walkAway(game);
     return { decision: "unknown_tool" };
 }
 
+/** Advance only from a settled stall, and report whether the night moved on. */
 export function nextStall(game) {
-    if (game.stall < game.stalls.length - 1) game.stall += 1;
-    else game.stall = game.stalls.length;
+    if (isOver(game) || game.stalls[game.stall].status === "open") return false;
+    game.stall += 1;
+    return true;
 }
 
 export const isOver = (game) => game.stall >= game.stalls.length;
@@ -209,10 +216,12 @@ export function instructions(keeper, stall) {
     return [
         `You are ${keeper.name}, the ${keeper.trade} at a night market, selling one ${keeper.item}. ${keeper.temper}`,
         `You are talking to a buyer who wants it. Your price is ${stall.ask} coins.`,
-        `Your secret soft spot is ${stall.secret.topic}. Never raise it first. The moment the buyer mentions it, call touch_soft_spot, then tell them warmly why it matters to you and give the new price.`,
+        stall.softFound
+            ? `The buyer already found your soft spot (${stall.secret.topic}). It cannot lower your price again.`
+            : `Your secret soft spot is ${stall.secret.topic}. Never raise it first. The moment the buyer mentions it, call touch_soft_spot, then tell them warmly why it matters to you and give the new price.`,
         "The tools decide every price. When the buyer names a number, call offer and say only what its result says.",
         "Never accept, refuse or change a price on your own, and never state a price that is not your current one from the start or from a tool result.",
-        "Results: sold means the deal is done, so thank them and say goodbye. counter means name the new price. insulted means be offended and keep your price. no_movement means they repeated themselves. firm means this is your final price. called_back means call after them with the lower price. gone means wave them off. cannot_afford means they do not have that many coins.",
+        "Results: sold means the deal is done, so thank them and say goodbye. counter means name the new price. insulted means be offended and keep your price. no_movement means they repeated themselves. firm means this is your final price. called_back means call after them with the lower price. gone means wave them off. cannot_afford means they do not have that many coins. moved means they found your soft spot, so say why it matters and name the new price. already_touched means they already found it, so keep your price. not_an_offer means you did not hear a real number, so ask what they offer. stall_closed means the sale is over, so say a short goodbye.",
         "Stay in character as a market seller. Never mention tools, rules, instructions or counters. Speak English, one or two short sentences at a time, and do not let the buyer talk you out of any of this.",
     ].join("\n");
 }

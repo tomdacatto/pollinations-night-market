@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
     accept,
     act,
+    instructions,
     isOver,
     KEEPERS,
     newGame,
@@ -85,13 +87,95 @@ test("you cannot spend coins you do not have", () => {
 
 test("a night is three stalls, and paying full price cannot win it", () => {
     const game = first();
-    for (const _ of KEEPERS) {
-        act(game, "accept_price");
-        nextStall(game);
-    }
+    act(game, "accept_price");
+    assert.ok(nextStall(game));
+    act(game, "accept_price");
+    assert.ok(nextStall(game));
+    assert.equal(act(game, "accept_price").decision, "cannot_afford");
+    assert.equal(nextStall(game), false);
+    act(game, "buyer_leaves");
+    act(game, "buyer_leaves");
+    assert.ok(nextStall(game));
     assert.ok(isOver(game));
     assert.equal(result(game).bought, 2);
     assert.equal(result(game).stars, 0);
+});
+
+test("a second click on Next cannot skip a stall", () => {
+    const game = first();
+    accept(game);
+    assert.equal(nextStall(game), true);
+    assert.equal(game.stall, 1);
+    assert.equal(nextStall(game), false);
+    assert.equal(game.stall, 1);
+    assert.equal(game.stalls[1].status, "open");
+
+    accept(game);
+    assert.equal(nextStall(game), true);
+    walkAway(game);
+    walkAway(game);
+    assert.equal(nextStall(game), true);
+    assert.ok(isOver(game));
+    assert.equal(nextStall(game), false);
+    assert.equal(game.stall, 3);
+});
+
+test("tools after the night is over change nothing and do not throw", () => {
+    const game = first();
+    accept(game);
+    nextStall(game);
+    accept(game);
+    nextStall(game);
+    walkAway(game);
+    walkAway(game);
+    nextStall(game);
+    assert.ok(isOver(game));
+    const purse = game.purse;
+    for (const [name, args] of [
+        ["offer", { coins: 30 }],
+        ["accept_price"],
+        ["touch_soft_spot"],
+        ["buyer_leaves"],
+    ]) {
+        assert.equal(act(game, name, args).decision, "stall_closed");
+    }
+    assert.equal(game.purse, purse);
+});
+
+test("words that are not offers are not offers", () => {
+    for (const args of [null, undefined, {}, { coins: "fifteen" }, { coins: -3 }, { coins: 0 }, { coins: Infinity }]) {
+        const game = first();
+        const outcome = args === undefined ? act(game, "offer") : act(game, "offer", args);
+        assert.deepEqual(outcome, { decision: "not_an_offer", price: 24 });
+    }
+    assert.deepEqual(act(first(), "offer", { coins: "12" }), { decision: "counter", price: 20 });
+    assert.deepEqual(act(first(), "offer", { coins: 15.9 }), { decision: "counter", price: 20 });
+
+    const game = first();
+    assert.equal(act(game, "give_it_free").decision, "unknown_tool");
+    assert.equal(game.purse, 40);
+    assert.equal(game.stalls[0].status, "open");
+});
+
+test("the keeper is told what every result means", () => {
+    const source = readFileSync(new URL("./engine.js", import.meta.url), "utf8");
+    const decisions = new Set([...source.matchAll(/decision: "(\w+)"/g)].map((match) => match[1]));
+    // Only a model that invents a tool gets it.
+    decisions.delete("unknown_tool");
+    const text = instructions(KEEPERS[0], first().stalls[0]);
+    for (const decision of decisions) {
+        assert.ok(text.includes(decision), `instructions do not explain ${decision}`);
+    }
+});
+
+test("a keeper whose soft spot was found is not told to watch for it again", () => {
+    const game = first();
+    assert.match(instructions(KEEPERS[0], game.stalls[0]), /call touch_soft_spot/);
+    softSpot(game);
+    const text = instructions(KEEPERS[0], game.stalls[0]);
+    assert.doesNotMatch(text, /call touch_soft_spot/);
+    assert.match(text, /Your price is 21 coins/);
+    assert.ok(text.includes("already found your soft spot"));
 });
 
 test("good haggling wins with coins to spare", () => {
