@@ -47,9 +47,25 @@ function mood(name) {
     $("keeper").dataset.mood = name;
 }
 
+function readBest() {
+    try {
+        return Number(localStorage.getItem("night-market-best"));
+    } catch {
+        return 0;
+    }
+}
+
+function saveBest(coins) {
+    try {
+        localStorage.setItem("night-market-best", coins);
+    } catch {
+        // Storage can be blocked; the best score is a bonus.
+    }
+}
+
 function showRumour() {
     $("first-rumour").textContent = `Word at the market: ${game.stalls[0].secret.rumour}`;
-    const best = Number(localStorage.getItem("night-market-best"));
+    const best = readBest();
     $("best").textContent = best ? `Your best night: ${best} coins left over.` : "";
 }
 
@@ -97,8 +113,8 @@ function finish() {
             return item;
         }),
     );
-    const best = Number(localStorage.getItem("night-market-best"));
-    if (bought === KEEPERS.length && coinsLeft > best) localStorage.setItem("night-market-best", coinsLeft);
+    const best = readBest();
+    if (bought === KEEPERS.length && coinsLeft > best) saveBest(coinsLeft);
 }
 
 // ---------------------------------------------------------------- voice
@@ -116,15 +132,21 @@ function hangUp() {
     $("keeper").classList.remove("talking");
 }
 
-function offerRetry(message) {
+/** A stall still open waits for Talk again; a settled one closes. */
+function endCall(message) {
     hangUp();
+    if (stall().status !== "open") return closeStall();
     say(message);
     $("talk").hidden = false;
+    $("leave").disabled = false;
 }
 
 async function talk() {
+    if (!connect.apiKey) return endCall("Connect your Pollinations account to keep haggling.");
     hangUp();
+    if (document.activeElement === $("talk")) $("keeper-name").focus();
     $("talk").hidden = true;
+    $("leave").disabled = true;
     const context = new AudioContext({ sampleRate: 24000 }); // PCM16 at 24 kHz both ways
     const mine = { context, abort: new AbortController(), playing: new Set(), playAt: 0, replies: [], answering: false };
     live = mine;
@@ -166,13 +188,22 @@ async function talk() {
         });
         if (live !== mine) return session.close();
         mine.session = session;
+        $("leave").disabled = false;
     } catch (error) {
-        if (live === mine) offerRetry(error.message);
+        if (live === mine) endCall(error.message);
         return;
     }
 
     listen(mine, output);
-    if (source) await sendMicrophone(mine, source);
+    try {
+        if (source) await sendMicrophone(mine, source);
+    } catch {
+        if (live === mine) {
+            for (const track of mine.mic?.getTracks() ?? []) track.stop();
+            source = null;
+            addLine("note", "The microphone could not start, so type your side of the haggle below.");
+        }
+    }
     if (live !== mine) return;
     say(source ? "Speak when you like. Name your price." : "Type your offer below.");
     userLine("(The buyer walks up to your stall. Greet them and name your price.)");
@@ -200,7 +231,7 @@ function respond(mine) {
 
 function stayAwake() {
     clearTimeout(live.quiet);
-    live.quiet = setTimeout(() => offerRetry("The keeper got tired of waiting."), QUIET_LIMIT);
+    live.quiet = setTimeout(() => endCall("The keeper got tired of waiting."), QUIET_LIMIT);
 }
 
 async function sendMicrophone(mine, source) {
@@ -277,7 +308,7 @@ function listen(mine, output) {
     on("response.function_call_arguments.done", ({ call_id, name, arguments: text }) => {
         let args = {};
         try {
-            args = JSON.parse(text || "{}");
+            args = JSON.parse(text || "{}") ?? {};
         } catch {}
         const outcome = act(game, name, args);
         describe(name, args, outcome);
@@ -300,7 +331,11 @@ function listen(mine, output) {
     on("error", ({ error }) => say(error?.message ?? "Something went wrong."));
     session.closed.then(({ reason }) => {
         if (live !== mine) return;
-        if (stall().status === "open") offerRetry(reason || "The conversation dropped.");
+        if (stall().status === "open") return endCall(reason || "The conversation dropped.");
+        // Nothing more will arrive; queued audio can still end, and its onended re-runs leaveWhenDone.
+        mine.answering = false;
+        mine.replies.length = 0;
+        leaveWhenDone(mine);
     });
 }
 
@@ -336,7 +371,7 @@ function updateBegin() {
     const ready = Boolean(connect.apiKey);
     $("begin").disabled = !ready;
     $("begin").textContent = ready ? "Open the market" : "Connect above to play";
-    if (!ready && !$("stall").hidden) offerRetry("Connect again to keep haggling.");
+    if (!ready && live) endCall("Connect again to keep haggling.");
 }
 connect.addEventListener("change", updateBegin);
 
@@ -354,7 +389,7 @@ $("leave").onclick = () => {
     closeStall();
 };
 $("next").onclick = () => {
-    nextStall(game);
+    if (!nextStall(game)) return;
     if (isOver(game)) finish();
     else openStall();
 };
@@ -372,7 +407,9 @@ $("say").onsubmit = (event) => {
     stayAwake();
     userLine(text);
 };
-window.addEventListener("pagehide", hangUp);
+const pause = () => live && endCall("Paused while the page was hidden. Press Talk again to carry on.");
+document.addEventListener("visibilitychange", () => document.hidden && pause());
+window.addEventListener("pagehide", pause);
 
 showRumour();
 updateBegin();
