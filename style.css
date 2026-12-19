@@ -65,3 +65,11 @@ footer { display: flex; justify-content: center; align-items: center; gap: 1rem;
 .stars { font-size: 3rem; color: var(--lantern); margin: 0; text-align: center; }
 #end { text-align: center; }
 #basket { list-style: none; padding: 0; }
+
+/* The Connect button is the first thing a new player must find, so it gets the lantern colour. */
+polli-connect button[data-intent="brand"] {
+    background: var(--lantern);
+    color: #24150a;
+    border-color: #fff;
+    font-weight: 700;
+}

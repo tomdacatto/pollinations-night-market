@@ -1,6 +1,6 @@
 # Night Market
 
-[![Built with pollinations.ai](https://img.shields.io/badge/Built%20with-pollinations.ai-ffb347)](https://pollinations.ai)
+[![Made with pollinations.ai](https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg)](https://pollinations.ai/?ref=badge)
 
 A game you play by speaking. The lantern festival starts at midnight, you have 40 coins, and three stall keepers want 60. Haggle out loud.
 
